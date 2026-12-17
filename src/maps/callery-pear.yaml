@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://docs.maplibre-yaml.org/schema/latest/map.schema.json
+#
+# Callery pear change by ZIP code, 1995 → 2005 → 2015 (cp_* properties).
+type: map
+id: callery-pear
+config:
+  mapStyle: "https://tiles.openfreemap.org/styles/positron"
+  center: [-73.94, 40.70]
+  zoom: 8.9
+
+layers:
+  - id: callery-pear
+    type: fill
+    label: Callery pear density
+    toggleable: false
+    source:
+      type: geojson
+      url: "/data/zcta.geojson"
+    classify:
+      field: cp_traj
+      categories:
+        Grew both periods: "#0e6b5e"
+        Declined, then recovered: "#4fae9c"
+        Grew in one period: "#a3d9cb"
+        Stable: "#f2f0eb"
+        Declined in one period: "#ecd2a4"
+        Grew, then declined: "#d99a5b"
+        Declined both periods: "#8c4510"
+        None present: "#cfcfcf"
+      other: "#cfcfcf"
+    paint:
+      fill-opacity: 0.85
+      fill-outline-color: "#ffffff"
+    interactive:
+      hover:
+        cursor: pointer
+      click:
+        popup:
+          - h3:
+              - str: "ZIP "
+              - property: zip
+          - h4:
+              - property: cp_traj
+          - p:
+              - str: "Callery pears: "
+              - property: cp_n1995
+                format: { max-fraction-digits: 0 }
+              - str: " → "
+              - property: cp_n2005
+                format: { max-fraction-digits: 0 }
+              - str: " → "
+              - property: cp_n2015
+                format: { max-fraction-digits: 0 }

@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://docs.maplibre-yaml.org/schema/latest/map.schema.json
+#
+# CDC Social Vulnerability Index 2022 (overall percentile rank) by ZIP code,
+# in the standard quartile classes.
+type: map
+id: svi
+config:
+  mapStyle: "https://tiles.openfreemap.org/styles/positron"
+  center: [-73.94, 40.70]
+  zoom: 8.9
+
+layers:
+  - id: svi
+    type: fill
+    label: SVI 2022 percentile rank
+    toggleable: false
+    source:
+      type: geojson
+      url: "/data/zcta.geojson"
+    classify:
+      field: svi
+      breaks: [0.25, 0.5, 0.75]
+      colors: ["#e3e8f3", "#a9bedc", "#5b8fc4", "#1d5a96"]
+      noData: "#cfcfcf"
+      format: { max-fraction-digits: 2 }
+    paint:
+      fill-opacity: 0.85
+      fill-outline-color: "#ffffff"
+    interactive:
+      hover:
+        cursor: pointer
+      click:
+        popup:
+          - h3:
+              - str: "ZIP "
+              - property: zip
+          - p:
+              - str: "SVI 2022: "
+              - property: svi
+                else: "no data"
+          - p:
+              - str: "Change in trees per km², 1995 → 2015: "
+              - property: chg_95_15
+                format: { max-fraction-digits: 0 }

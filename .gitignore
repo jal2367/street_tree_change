@@ -21,3 +21,7 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 /.history
+
+# raw input data (too large for GitHub; scripts/build_data.py reads these)
+/*.csv
+/*.zip

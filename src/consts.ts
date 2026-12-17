@@ -1,14 +1,14 @@
 import type { Metadata, Site, Socials } from "@types";
 
 export const SITE: Site = {
-  NAME: "Street Tree Change",
+  NAME: "Who Gains, Who Loses?",
   EMAIL: "<your email address here>",
-  DESCRIPTION: "<A description of your website>",
+  DESCRIPTION: "Street tree change and social vulnerability in New York City, 1995–2015.",
 };
 
 export const HOME: Metadata = {
   TITLE: "Home",
-  DESCRIPTION: "<A description of your home page>",
+  DESCRIPTION: "How NYC street trees changed between 1995 and 2015, and how that change relates to social vulnerability.",
 };
 
 export const SOCIALS: Socials = [

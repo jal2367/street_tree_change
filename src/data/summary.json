@@ -1,0 +1,49 @@
+{
+ "totals": {
+  "1995": 484339,
+  "2005": 583352,
+  "2015": 683035
+ },
+ "norway_maple": {
+  "1995": 103434,
+  "2005": 81789,
+  "2015": 34183
+ },
+ "callery_pear": {
+  "1995": 29621,
+  "2005": 62768,
+  "2015": 58910
+ },
+ "zips": 222,
+ "zips_gained": 180,
+ "zips_lost": 34,
+ "trajectory": {
+  "Grew both periods": 80,
+  "Grew in one period": 64,
+  "Declined, then recovered": 24,
+  "Grew, then declined": 22,
+  "Stable": 9,
+  "Declined in one period": 9,
+  "No trees recorded": 7,
+  "Declined both periods": 7
+ },
+ "nm_trajectory": {
+  "Declined both periods": 90,
+  "Grew, then declined": 42,
+  "None present": 35,
+  "Declined in one period": 27,
+  "Stable": 23,
+  "Declined, then recovered": 3,
+  "Grew in one period": 2
+ },
+ "cp_trajectory": {
+  "Grew, then declined": 77,
+  "Grew in one period": 63,
+  "Grew both periods": 37,
+  "None present": 22,
+  "Stable": 9,
+  "Declined in one period": 8,
+  "Declined both periods": 4,
+  "Declined, then recovered": 2
+ }
+}

@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=https://docs.maplibre-yaml.org/schema/latest/map.schema.json
+#
+# How street tree density changed in each ZIP code, 1995 → 2005 → 2015.
+# Data: public/data/zcta.geojson (built by scripts/build_data.py).
+# Colours: teal = gains, brown = losses (checked for colour-blind readers).
+type: map
+id: tree-change
+config:
+  mapStyle: "https://tiles.openfreemap.org/styles/positron"
+  center: [-73.94, 40.70]
+  zoom: 9.4
+
+layers:
+  - id: tree-change
+    type: fill
+    label: Tree density, 1995 → 2005 → 2015
+    toggleable: false
+    source:
+      type: geojson
+      url: "/data/zcta.geojson"
+    classify:
+      field: traj
+      categories:
+        Grew both periods: "#0e6b5e"
+        Declined, then recovered: "#4fae9c"
+        Grew in one period: "#a3d9cb"
+        Stable: "#f2f0eb"
+        Declined in one period: "#ecd2a4"
+        Grew, then declined: "#d99a5b"
+        Declined both periods: "#8c4510"
+        No trees recorded: "#cfcfcf"
+      other: "#cfcfcf"
+    paint:
+      fill-opacity: 0.85
+      fill-outline-color: "#ffffff"
+    interactive:
+      hover:
+        cursor: pointer
+      click:
+        popup:
+          - h3:
+              - str: "ZIP "
+              - property: zip
+          - p:
+              - property: borough
+          - h4:
+              - property: traj
+          - p:
+              - str: "Trees: "
+              - property: n1995
+                format: { max-fraction-digits: 0 }
+              - str: " → "
+              - property: n2005
+                format: { max-fraction-digits: 0 }
+              - str: " → "
+              - property: n2015
+                format: { max-fraction-digits: 0 }
+          - p:
+              - str: "Change, 1995 → 2015: "
+              - property: chg_95_15
+                format: { max-fraction-digits: 0 }
+              - str: " trees per km²"

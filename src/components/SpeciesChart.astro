@@ -1,0 +1,86 @@
+---
+// Diverging bar chart: net change in trees per species, 1995 → 2015.
+// Data: src/data/species.json (built by scripts/build_data.py).
+import species from "../data/species.json";
+
+const GAIN = "#0e8a7a";
+const LOSS = "#a8561a";
+
+const rowH = 26;
+const barH = 16;
+const labelW = 170;
+const plotW = 520;
+const valueW = 70;
+const top = 10;
+const axisH = 48;
+const width = labelW + plotW + valueW;
+const height = top + species.length * rowH + axisH;
+
+const min = Math.min(...species.map((s) => s.change));
+const max = Math.max(...species.map((s) => s.change));
+const lo = Math.floor(min / 25000) * 25000;
+const hi = Math.ceil(max / 25000) * 25000;
+const x = (v: number) => labelW + ((v - lo) / (hi - lo)) * plotW;
+const x0 = x(0);
+const ticks: number[] = [];
+for (let t = lo; t <= hi; t += 25000) ticks.push(t);
+
+const fmt = (v: number) => v.toLocaleString("en-US");
+const signed = (v: number) => (v > 0 ? "+" : "") + fmt(v);
+const tick = (v: number) => (v === 0 ? "0" : `${v > 0 ? "+" : "−"}${Math.abs(v) / 1000}K`);
+
+// A bar with a 4px rounded data end and a square end at the zero line.
+function bar(v: number, yTop: number) {
+  const r = 4;
+  const xe = x(v);
+  const len = Math.abs(xe - x0);
+  const rr = Math.min(r, len / 2);
+  if (v >= 0) {
+    return `M${x0},${yTop} H${xe - rr} Q${xe},${yTop} ${xe},${yTop + rr} V${yTop + barH - rr} Q${xe},${yTop + barH} ${xe - rr},${yTop + barH} H${x0} Z`;
+  }
+  return `M${x0},${yTop} H${xe + rr} Q${xe},${yTop} ${xe},${yTop + rr} V${yTop + barH - rr} Q${xe},${yTop + barH} ${xe + rr},${yTop + barH} H${x0} Z`;
+}
+---
+
+<figure class="chart not-prose">
+  <figcaption class="chart-title">
+    Net change in street trees by species, 1995 → 2015
+    <span class="chart-sub">Ten biggest gains and ten biggest losses</span>
+  </figcaption>
+  <svg viewBox={`0 0 ${width} ${height}`} role="img"
+       aria-label="Bar chart of the ten species that gained and the ten that lost the most street trees between 1995 and 2015">
+    {ticks.map((t) => (
+      <g>
+        <line x1={x(t)} x2={x(t)} y1={top} y2={height - axisH}
+              class={t === 0 ? "axis-zero" : "grid"} />
+        <text x={x(t)} y={height - axisH + 18} text-anchor="middle" class="tick">{tick(t)}</text>
+      </g>
+    ))}
+    {species.map((s, i) => {
+      const y = top + i * rowH + (rowH - barH) / 2;
+      const gain = s.change >= 0;
+      return (
+        <g class="row">
+          <rect x="0" y={top + i * rowH} width={width} height={rowH} class="hit" />
+          <text x={labelW - 10} y={y + barH / 2} dy="0.35em" text-anchor="end" class="label">{s.name}</text>
+          <path d={bar(s.change, y)} fill={gain ? GAIN : LOSS} />
+          <text x={gain ? x(s.change) + 6 : x(s.change) - 6} y={y + barH / 2} dy="0.35em"
+                text-anchor={gain ? "start" : "end"} class="value">{signed(s.change)}</text>
+          <title>{`${s.name}: ${fmt(s.n1995)} (1995) → ${fmt(s.n2005)} (2005) → ${fmt(s.n2015)} (2015), net ${signed(s.change)}`}</title>
+        </g>
+      );
+    })}
+    <text x={x0} y={height - 4} text-anchor="middle" class="axis-label">Change in number of trees</text>
+  </svg>
+  <details class="chart-table">
+    <summary>Show the numbers</summary>
+    <table>
+      <thead><tr><th>Species</th><th>1995</th><th>2005</th><th>2015</th><th>Net change</th></tr></thead>
+      <tbody>
+        {species.map((s) => (
+          <tr><td>{s.name}</td><td>{fmt(s.n1995)}</td><td>{fmt(s.n2005)}</td><td>{fmt(s.n2015)}</td><td>{signed(s.change)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+</figure>

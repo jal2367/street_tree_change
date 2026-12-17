@@ -1,0 +1,78 @@
+---
+// Scatter plot: change in street tree density (1995 → 2015) against the 2022
+// Social Vulnerability Index, one dot per ZIP code, with a linear trend line.
+// Data: src/data/scatter.json (built by scripts/build_data.py).
+import data from "../data/scatter.json";
+
+const GAIN = "#0e8a7a";
+const LOSS = "#a8561a";
+
+const width = 720;
+const height = 420;
+const m = { top: 16, right: 16, bottom: 48, left: 64 };
+const pw = width - m.left - m.right;
+const ph = height - m.top - m.bottom;
+
+const ys = data.points.map((p) => p.chg);
+const yLo = Math.floor(Math.min(...ys) / 250) * 250;
+const yHi = Math.ceil(Math.max(...ys) / 250) * 250;
+const sx = (v: number) => m.left + v * pw;
+const sy = (v: number) => m.top + (1 - (v - yLo) / (yHi - yLo)) * ph;
+const yTicks: number[] = [];
+for (let t = yLo; t <= yHi; t += 250) yTicks.push(t);
+const xTicks = [0, 0.2, 0.4, 0.6, 0.8, 1];
+
+const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
+const signed = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
+const trend = (v: number) => data.intercept + data.slope * v;
+const pText = data.p < 0.001 ? "p < 0.001" : `p = ${data.p.toFixed(3)}`;
+---
+
+<figure class="chart not-prose">
+  <figcaption class="chart-title">
+    Change in street tree density vs. social vulnerability, 1995 → 2015
+    <span class="chart-sub">
+      One dot per ZIP code · Spearman ρ = {data.rho} ({pText}, n = {data.n}) ·
+      <span class="key"><span class="dot" style={`background:${GAIN}`}></span>{data.gained} gained</span>
+      <span class="key"><span class="dot" style={`background:${LOSS}`}></span>{data.lost} lost</span>
+    </span>
+  </figcaption>
+  <svg viewBox={`0 0 ${width} ${height}`} role="img"
+       aria-label={`Scatter plot of ${data.n} ZIP codes: ZIP codes with higher social vulnerability tended to gain more street trees per square kilometre (Spearman rho ${data.rho}).`}>
+    {yTicks.map((t) => (
+      <g>
+        <line x1={m.left} x2={width - m.right} y1={sy(t)} y2={sy(t)} class={t === 0 ? "axis-zero" : "grid"} />
+        <text x={m.left - 8} y={sy(t)} dy="0.35em" text-anchor="end" class="tick">{signed(t)}</text>
+      </g>
+    ))}
+    {xTicks.map((t) => (
+      <text x={sx(t)} y={height - m.bottom + 18} text-anchor="middle" class="tick">{t.toFixed(1)}</text>
+    ))}
+    <line x1={sx(0)} y1={sy(trend(0))} x2={sx(1)} y2={sy(trend(1))} class="trend" />
+    <text x={sx(1) - 4} y={sy(trend(1)) - 10} text-anchor="end" class="trend-label">Trend</text>
+    {data.points.map((p) => (
+      <g class="pt">
+        <circle cx={sx(p.svi)} cy={sy(p.chg)} r="10" class="hit" />
+        <circle cx={sx(p.svi)} cy={sy(p.chg)} r="4.5" fill={p.chg >= 0 ? GAIN : LOSS} class="mark" />
+        <title>{`ZIP ${p.zip} · SVI ${p.svi.toFixed(2)} · ${signed(p.chg)} trees per km²`}</title>
+      </g>
+    ))}
+    <text x={m.left + pw / 2} y={height - 6} text-anchor="middle" class="axis-label">
+      Social Vulnerability Index 2022 (percentile rank: 1 = most vulnerable)
+    </text>
+    <text transform={`translate(14 ${m.top + ph / 2}) rotate(-90)`} text-anchor="middle" class="axis-label">
+      Change in trees per km²
+    </text>
+  </svg>
+  <details class="chart-table">
+    <summary>Show the numbers</summary>
+    <table>
+      <thead><tr><th>ZIP</th><th>SVI 2022</th><th>Change in trees per km²</th></tr></thead>
+      <tbody>
+        {[...data.points].sort((a, b) => b.svi - a.svi).map((p) => (
+          <tr><td>{p.zip}</td><td>{p.svi.toFixed(2)}</td><td>{signed(p.chg)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+</figure>

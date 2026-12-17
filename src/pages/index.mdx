@@ -1,0 +1,142 @@
+import Container from "@components/Container.astro";
+import PageLayout from "@layouts/PageLayout.astro";
+import SpeciesChart from "@components/SpeciesChart.astro";
+import SviScatter from "@components/SviScatter.astro";
+import { SITE } from "@consts";
+import { Map, loadMapConfig } from "@maplibre-yaml/astro";
+import summary from "../data/summary.json";
+import scatter from "../data/scatter.json";
+
+export const treeChange = await loadMapConfig("./src/maps/tree-change.yaml");
+export const norwayMaple = await loadMapConfig("./src/maps/norway-maple.yaml");
+export const calleryPear = await loadMapConfig("./src/maps/callery-pear.yaml");
+export const svi = await loadMapConfig("./src/maps/svi.yaml");
+export const n = (v) => v.toLocaleString("en-US");
+
+<PageLayout title="Who Gains, Who Loses?" description={SITE.DESCRIPTION}>
+<Container>
+<article>
+
+# Who Gains, Who Loses?
+
+<p class="lead">Street tree change and social vulnerability in New York City, 1995–2015.</p>
+
+New York City has counted every street tree three times: in 1995, 2005 and
+2015. This project compares the three censuses ZIP code by ZIP code to ask
+**how the city's street trees changed, and whether that change relates to
+social vulnerability.**
+
+1. Where did NYC gain and lose street trees between 1995 and 2015?
+2. Which species expanded, and which contracted?
+3. What explains the rise or fall of specific species?
+4. Is tree loss concentrated in ZIP codes with higher Social Vulnerability Index (SVI) scores?
+
+## Where trees were gained and lost
+
+The number of street trees rose steadily across the city:
+
+<div class="stats not-prose">
+  <div class="stat"><div class="stat-year">1995</div><div class="stat-value">{n(summary.totals["1995"])}</div></div>
+  <div class="stat"><div class="stat-year">2005</div><div class="stat-value">{n(summary.totals["2005"])}</div></div>
+  <div class="stat"><div class="stat-year">2015</div><div class="stat-value">{n(summary.totals["2015"])}</div></div>
+</div>
+
+Of {summary.zips} ZIP codes, **{summary.zips_gained} gained** tree density
+overall and **{summary.zips_lost} lost**. Only
+{summary.trajectory["Declined both periods"]} declined in both decades. The map
+groups each ZIP code by its path through the three censuses; changes smaller
+than 50 trees per km² count as stable. **Click a ZIP code** for its numbers.
+
+<Map config={treeChange} height="70vh" class="map-frame not-prose" />
+
+## What changed: species
+
+Behind the steady growth, the mix of species shifted. The Norway maple lost
+far more trees than any other species, while honeylocust, cherry, Callery pear
+and Japanese zelkova gained the most. Hover a bar to see each species' count in
+all three censuses.
+
+<SpeciesChart />
+
+<p class="text-sm">The censuses spell species differently ("maple, norway" in
+1995 and 2005, "norway maple" in 2015); the spellings are merged here so each
+species appears once. Planting sites, stumps, dead trees and unidentified
+trees are left out.</p>
+
+## How it changed: two species
+
+**Norway maple** fell from {n(summary.norway_maple["1995"])} trees in 1995 to
+{n(summary.norway_maple["2005"])} in 2005 and {n(summary.norway_maple["2015"])}
+in 2015: a loss of about two thirds, most of it after 2005. It declined in
+both decades in {summary.nm_trajectory["Declined both periods"]} ZIP codes.
+
+**Callery pear** doubled from {n(summary.callery_pear["1995"])} to
+{n(summary.callery_pear["2005"])}, then slipped to
+{n(summary.callery_pear["2015"])} by 2015. In
+{summary.cp_trajectory["Grew, then declined"]} ZIP codes it grew, then declined.
+
+<div class="not-prose grid gap-6 md:grid-cols-2">
+  <div>
+    <h3 class="font-semibold text-black dark:text-white mb-2">Norway maple</h3>
+    <Map config={norwayMaple} height="460px" class="map-frame my-0" />
+  </div>
+  <div>
+    <h3 class="font-semibold text-black dark:text-white mb-2">Callery pear</h3>
+    <Map config={calleryPear} height="460px" class="map-frame my-0" />
+  </div>
+</div>
+
+## Why it changed
+
+<div class="callout not-prose">
+  <div>
+    <h4>Norway maple: decline</h4>
+    <ul>
+      <li>Many were planted at around the same time and are reaching the end of their 60–80 year life span together.</li>
+      <li>City streets are a poor environment for the species.</li>
+      <li>It is invasive, and is no longer planted.</li>
+    </ul>
+  </div>
+  <div>
+    <h4>Callery pear: growth</h4>
+    <ul>
+      <li>Nursery supply and its looks made it a popular choice for planting.</li>
+      <li>It is invasive and spreads aggressively.</li>
+      <li>The growth shows no clear link to the MillionTreesNYC program (2007).</li>
+    </ul>
+  </div>
+</div>
+
+## What it means: trees and social vulnerability
+
+The CDC's Social Vulnerability Index ranks each ZIP code against others on
+poverty, housing, age, disability, language, race and ethnicity, and
+transportation; 1 is most vulnerable. Most of New York City ranks high.
+
+<Map config={svi} height="60vh" class="map-frame not-prose" />
+
+Contrary to the hypothesis, **tree gains were larger in more vulnerable ZIP
+codes**: a moderate positive relationship (Spearman ρ = {scatter.rho}, n =
+{scatter.n}). Hover a dot to see its ZIP code.
+
+<SviScatter />
+
+Two explanations need more research:
+
+- **The MillionTreesNYC program** may have directed planting to underserved neighborhoods.
+- **Room to grow:** places with fewer trees in 1995 had more open sidewalk to plant.
+
+## Data and methods
+
+- Street trees: NYC Parks [1995](https://data.cityofnewyork.us/Environment/1995-Street-Tree-Census/kyad-zm4j),
+  [2005](https://data.cityofnewyork.us/Environment/2005-Street-Tree-Census/29bw-z7pj) and
+  [2015](https://data.cityofnewyork.us/Environment/2015-Street-Tree-Census-Tree-Data/uvpi-gqnh) street tree censuses (NYC Open Data).
+- ZIP code areas: U.S. Census Bureau 2024 ZCTA boundaries, clipped to the five boroughs.
+- Social vulnerability: CDC/ATSDR Social Vulnerability Index 2022, ZCTA level.
+- Each tree is assigned to the ZIP code it falls in; density is trees per km² of
+  ZIP code area. Counts include every record in each census, as in the original analysis.
+- The analysis is in `scripts/build_data.py`.
+
+</article>
+</Container>
+</PageLayout>

@@ -9,11 +9,11 @@
   "scripts": {
     "dev": "astro dev",
     "dev:network": "astro dev --host",
-    "build": "astro check && mlym validate src/maps src/stories && astro build",
+    "build": "astro check && mlym validate src/maps && astro build",
     "preview": "astro preview",
     "preview:network": "astro preview --host",
-    "validate": "mlym validate src/maps src/stories",
-    "validate:watch": "mlym validate src/maps src/stories --watch",
+    "validate": "mlym validate src/maps",
+    "validate:watch": "mlym validate src/maps --watch",
     "astro": "astro",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix"
