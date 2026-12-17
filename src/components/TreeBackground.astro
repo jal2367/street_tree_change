@@ -1,0 +1,273 @@
+---
+// A watercolour "looking up" scene behind the page, after a painting of
+// autumn trees seen from below: a soft blue sky with clouds, and trees leaning
+// in from both sides, their branches reaching across the sky in loose dabs of
+// paint and scattered leaves. No pen lines. Everything is generated here when
+// the site builds (no image files). Each tree is its own small <svg>, so the
+// browser sways it on the GPU without repainting it; a script scrolls the
+// trees slower than the page. The tile repeats vertically without a seam.
+
+const W = 1440;
+const H = 1200;
+
+// Seeded random numbers: the same scene on every build.
+let seed = 20071995;
+const rand = () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const between = (a: number, b: number) => a + rand() * (b - a);
+const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+type Pt = [number, number];
+type Palette = [light: string, mid: string, dark: string];
+
+// Leaf colours [light, mid, dark]: mostly autumn, with a few trees still green.
+const AUTUMN: Palette[] = [
+  ["#f3cf73", "#e39a3a", "#b0611f"], // gold
+  ["#f1b066", "#d9702c", "#9a3f19"], // orange
+  ["#eea070", "#c9522a", "#8a2e18"], // red-orange
+  ["#ecd384", "#cfa043", "#8f6a25"], // ochre
+];
+const GREENS: Palette[] = [
+  ["#c9d47a", "#8fa650", "#4f6b2c"],
+  ["#d6d68a", "#9aa84a", "#5d6e2a"],
+];
+const BARK = "#3d2d22";
+
+// One tree's painting, collected into a few long paths (one per paint layer)
+// plus leaf stamps.
+class Painting {
+  light: string[] = []; midA: string[] = []; midB: string[] = []; dark: string[] = [];
+  wood: string[] = []; leaves: string[] = [];
+  minX = Infinity; minY = Infinity; maxX = -Infinity; maxY = -Infinity;
+  see(x: number, y: number) {
+    this.minX = Math.min(this.minX, x); this.maxX = Math.max(this.maxX, x);
+    this.minY = Math.min(this.minY, y); this.maxY = Math.max(this.maxY, y);
+  }
+}
+
+// One dab of paint: an irregular blob, stored compactly (whole units,
+// quadratic curves through the midpoints): there are thousands of them.
+function dab(p: Painting, cx: number, cy: number, rx: number, ry: number, jitter = 0.25) {
+  const n = rx > 8 ? 7 : 5;
+  const rot = between(0, Math.PI);
+  const c = Math.cos(rot), sn = Math.sin(rot);
+  const pts: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2;
+    const j = 1 + between(-jitter, jitter);
+    const x = Math.cos(t) * rx * j, y = Math.sin(t) * ry * j;
+    const pt: Pt = [Math.round(cx + x * c - y * sn), Math.round(cy + x * sn + y * c)];
+    pts.push(pt); p.see(pt[0], pt[1]);
+  }
+  const mid = (i: number) => {
+    const q = pts[i % n], r = pts[(i + 1) % n];
+    return `${Math.round((q[0] + r[0]) / 2)},${Math.round((q[1] + r[1]) / 2)}`;
+  };
+  let d = `M${mid(0)}`;
+  for (let i = 1; i <= n; i++) d += `Q${pts[i % n][0]},${pts[i % n][1]} ${mid(i)}`;
+  return d + "Z";
+}
+
+// A painted limb: a tapered, slightly bent stroke.
+function limb(p: Painting, x0: number, y0: number, x1: number, y1: number, w0: number, w1: number) {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
+  const bend = between(-0.08, 0.08) * len;
+  const mx = (x0 + x1) / 2 + nx * bend, my = (y0 + y1) / 2 + ny * bend;
+  const wm = (w0 + w1) / 4;
+  p.wood.push(`M${r1(x0 + nx * w0 / 2)},${r1(y0 + ny * w0 / 2)} Q${r1(mx + nx * wm)},${r1(my + ny * wm)} ${r1(x1 + nx * w1 / 2)},${r1(y1 + ny * w1 / 2)} L${r1(x1 - nx * w1 / 2)},${r1(y1 - ny * w1 / 2)} Q${r1(mx - nx * wm)},${r1(my - ny * wm)} ${r1(x0 - nx * w0 / 2)},${r1(y0 - ny * w0 / 2)}Z`);
+  p.see(x0, y0); p.see(x1, y1);
+}
+
+// Branches fork towards their ends; the tips are where the leaves gather.
+function grow(p: Painting, x: number, y: number, ang: number, len: number, w: number, depth: number, tips: Pt[]) {
+  const x1 = x + Math.cos(ang) * len, y1 = y + Math.sin(ang) * len;
+  limb(p, x, y, x1, y1, w, w * 0.6);
+  if (depth === 0) { tips.push([x1, y1]); return; }
+  tips.push([x + Math.cos(ang) * len * 0.6, y + Math.sin(ang) * len * 0.6]);
+  const k = rand() < 0.4 ? 3 : 2;
+  for (let i = 0; i < k; i++) {
+    const a = ang + (i - (k - 1) / 2) * between(0.35, 0.6) + between(-0.12, 0.12);
+    grow(p, x1, y1, a, len * between(0.55, 0.75), w * 0.6, depth - 1, tips);
+  }
+}
+
+// A mass of leaves: mid-tone dabs in two layers (overlaps darken), dark dabs
+// underneath, light dabs where the sun comes through, and loose leaves
+// scattered around the edge.
+let layer = 0;
+function leafMass(p: Painting, cx: number, cy: number, r: number) {
+  for (let i = 0; i < 5; i++) {
+    (layer++ % 2 ? p.midA : p.midB).push(
+      dab(p, cx + between(-0.5, 0.5) * r, cy + between(-0.4, 0.4) * r, r * between(0.45, 0.8), r * between(0.35, 0.6)));
+  }
+  p.dark.push(dab(p, cx + between(-0.3, 0.3) * r, cy + r * between(0.1, 0.35), r * between(0.3, 0.5), r * between(0.2, 0.35), 0.3));
+  p.light.push(dab(p, cx + between(-0.4, 0.2) * r, cy - r * between(0.1, 0.4), r * between(0.25, 0.4), r * between(0.18, 0.3), 0.3));
+  for (let i = 0; i < 4; i++) {
+    const t = between(0, Math.PI * 2), rr = r * between(0.5, 1.3);
+    const x = cx + Math.cos(t) * rr, y = cy + Math.sin(t) * rr;
+    const s = between(0.55, 1.05);
+    p.leaves.push(`<use href="#leaf" fill="var(--c${Math.floor(rand() * 3)})" transform="translate(${Math.round(x)} ${Math.round(y)}) rotate(${Math.round(between(0, 360))}) scale(${r1(s)})"/>`);
+    p.see(x - 14, y - 14); p.see(x + 14, y + 14);
+  }
+}
+
+// A tree seen from below: the trunk enters from the edge of the picture and
+// leans across the sky. `dir` is +1 for trees on the left (leaning right),
+// -1 for trees on the right.
+function sideTree(p: Painting, dir: 1 | -1, s: number) {
+  const ang = dir > 0 ? -between(0.4, 0.95) : Math.PI + between(0.4, 0.95);
+  const len = between(440, 620) * s;
+  // The trunk in two pieces, with a slight bend, tapering towards the sky.
+  const bendA = ang + dir * between(-0.12, 0.12);
+  const xm = Math.cos(ang) * len * 0.5, ym = Math.sin(ang) * len * 0.5;
+  const x1 = xm + Math.cos(bendA) * len * 0.5, y1 = ym + Math.sin(bendA) * len * 0.5;
+  const w0 = between(38, 50) * s;
+  limb(p, 0, 0, xm, ym, w0, w0 * 0.55);
+  limb(p, xm, ym, x1, y1, w0 * 0.55, 5 * s);
+  const tips: Pt[] = [];
+  const n = Math.round(between(6, 9));
+  for (let i = 0; i < n; i++) {
+    const t = 0.25 + (i / n) * 0.75 + between(-0.04, 0.04);
+    const [bx, by] = t < 0.5 ? [xm * t * 2, ym * t * 2] : [xm + (x1 - xm) * (t - 0.5) * 2, ym + (y1 - ym) * (t - 0.5) * 2];
+    const side = i % 2 ? -1 : 1;
+    grow(p, bx, by, (t < 0.5 ? ang : bendA) + side * between(0.35, 0.85), between(100, 170) * s * (1.1 - t * 0.4), (1 - t) * 18 * s + 3, 2, tips);
+  }
+  grow(p, x1, y1, bendA + between(-0.2, 0.2), 90 * s, 6 * s, 2, tips);
+  for (const [x, y] of tips) if (Math.hypot(x, y) > len * 0.22) leafMass(p, x, y, between(34, 52) * s);
+}
+
+// ---- Place trees along both edges of the tile ---------------------------------
+type Placed = { y: number; html: string };
+const placed: Placed[] = [];
+const pct = (v: number, of: number) => `${r1((v / of) * 1000) / 10}%`;
+
+const perSide = 5;
+for (const dir of [1, -1] as const) {
+  for (let i = 0; i < perSide; i++) {
+    const p = new Painting();
+    const s = between(0.85, 1.15);
+    sideTree(p, dir, s);
+    const [c0, c1, c2] = rand() < 0.18 ? pick(GREENS) : pick(AUTUMN);
+    const x = dir > 0 ? between(-60, 30) : W - between(-60, 30);
+    const base = ((i + 0.5 + between(-0.25, 0.25) + (dir < 0 ? 0.5 : 0)) / perSide) * H + 160;
+    const m = 18; // room for the paint to bleed
+    const minX = p.minX - m, minY = p.minY - m, bw = p.maxX - p.minX + 2 * m, bh = p.maxY - p.minY + 2 * m;
+    const svg = (cb: number) =>
+      `<svg class="tree" viewBox="${r1(minX)} ${r1(minY)} ${r1(bw)} ${r1(bh)}" style="left:${pct(x + minX, W)};top:${pct(cb + minY, H)};width:${pct(bw, W)};--ox:${pct(-minX, bw)};--oy:${pct(-minY, bh)};--d:${r1(between(6, 10))}s;--delay:${r1(-between(0, 10))}s;--a:${r1(between(0.4, 1.0))}deg;--c0:${c0};--c1:${c1};--c2:${c2}">` +
+      `<path filter="url(#wash-soft)" d="${p.wood.join("")}" fill="${BARK}" fill-opacity="0.75"/>` +
+      `<g filter="url(#wash)">` +
+      `<path d="${p.midB.join("")}" fill="${c1}" fill-opacity="0.55"/>` +
+      `<path d="${p.midA.join("")}" fill="${c1}" fill-opacity="0.5"/>` +
+      `<path d="${p.dark.join("")}" fill="${c2}" fill-opacity="0.45"/>` +
+      `<path d="${p.light.join("")}" fill="${c0}" fill-opacity="0.55"/>` +
+      `</g>` +
+      `<g filter="url(#wash-soft)" fill-opacity="0.7">${p.leaves.join("")}</g>` +
+      `</svg>`;
+    // Wrap into the tile, plus copies across its top and bottom edges.
+    const y = ((base % H) + H) % H;
+    placed.push({ y, html: svg(y) });
+    if (y + minY < 0) placed.push({ y: y + H, html: svg(y + H) });
+    if (y + minY + bh > H) placed.push({ y: y - H, html: svg(y - H) });
+  }
+}
+const tile = `<div class="forest-tile">${placed.sort((a, b) => a.y - b.y).map((q) => q.html).join("")}</div>`;
+---
+
+<div class="forest" aria-hidden="true">
+  <!-- Shared pieces: a maple leaf, and filters for paint that bleeds at the
+       edges (foliage, clouds) and a gentler version (trunks, single leaves). -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <path id="leaf" d="M0,-12 L2,-6 L7,-9 L5,-3 L11,-2 L6,2 L8,7 L2,5 L1,11 L0,6 L-1,11 L-2,5 L-8,7 L-6,2 L-11,-2 L-5,-3 L-7,-9 L-2,-6Z" />
+    </defs>
+    <filter id="wash" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" />
+      <feDisplacementMap in="SourceGraphic" scale="12" />
+      <feGaussianBlur stdDeviation="1.6" />
+    </filter>
+    <filter id="wash-soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="4" />
+      <feDisplacementMap in="SourceGraphic" scale="3" />
+      <feGaussianBlur stdDeviation="0.7" />
+    </filter>
+    <filter id="cloud" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="4" seed="11" />
+      <feDisplacementMap in="SourceGraphic" scale="60" />
+      <feGaussianBlur stdDeviation="14" />
+    </filter>
+  </svg>
+  <!-- The sky: a blue wash with soft white clouds. It stays still. -->
+  <svg class="forest-sky" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0.3" y2="1">
+        <stop offset="0" stop-color="#8dbbe0" />
+        <stop offset="0.55" stop-color="#b6d4ec" />
+        <stop offset="1" stop-color="#e6eef0" />
+      </linearGradient>
+    </defs>
+    <rect width="1440" height="900" fill="url(#sky)" />
+    <g filter="url(#cloud)" fill="#fbfaf5">
+      <ellipse cx="300" cy="160" rx="260" ry="90" opacity="0.8" />
+      <ellipse cx="1100" cy="120" rx="300" ry="80" opacity="0.7" />
+      <ellipse cx="760" cy="420" rx="340" ry="110" opacity="0.75" />
+      <ellipse cx="200" cy="640" rx="280" ry="100" opacity="0.7" />
+      <ellipse cx="1200" cy="700" rx="320" ry="120" opacity="0.8" />
+    </g>
+  </svg>
+  <div class="forest-inner">
+    <Fragment set:html={tile} />
+  </div>
+  <div class="forest-paper"></div>
+</div>
+
+<script>
+  // Scroll the trees at a third of the page's speed, looping every tile.
+  const inner = document.querySelector<HTMLElement>(".forest-inner");
+  const tile = inner?.querySelector<HTMLElement>(".forest-tile");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (inner && tile) {
+    // Enough copies of the tile to cover the screen, plus one for the loop.
+    const fill = () => {
+      const h = tile.getBoundingClientRect().height || 1;
+      const need = Math.ceil(window.innerHeight / h) + (still ? 0 : 1);
+      while (inner.children.length < need) inner.appendChild(tile.cloneNode(true));
+    };
+    fill();
+    if (!still) {
+      let ticking = false;
+      const update = () => {
+        const h = tile.getBoundingClientRect().height;
+        inner.style.transform = `translate3d(0, ${-((window.scrollY * 0.3) % h)}px, 0)`;
+        ticking = false;
+      };
+      window.addEventListener("scroll", () => {
+        if (!ticking) { ticking = true; requestAnimationFrame(update); }
+      }, { passive: true });
+      window.addEventListener("resize", () => { fill(); update(); });
+      update();
+    } else {
+      window.addEventListener("resize", fill);
+    }
+  }
+
+  // Section cards drift up into place as they come into view.
+  if (!still && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) { e.target.classList.remove("pending"); io.unobserve(e.target); }
+      }
+    }, { rootMargin: "0px 0px -10% 0px" });
+    document.querySelectorAll(".panel").forEach((el) => {
+      if (el.getBoundingClientRect().top > window.innerHeight) {
+        el.classList.add("pending");
+        io.observe(el);
+      }
+    });
+  }
+</script>

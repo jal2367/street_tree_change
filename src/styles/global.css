@@ -222,3 +222,160 @@ html ml-scrollytelling {
 .callout ul {
   @apply list-disc pl-5 space-y-2 font-serif;
 }
+
+/* ---- Forest background, cover page and floating section cards ----------- */
+:root {
+  --olive: #566440;
+  --olive-dark: #3a4a2c;
+  --cream: #f4f2e8;
+  --paper: #f1ecdf;
+  /* Paper grain: fine fibres plus a soft, uneven tone. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.32 0 0 0 0 0.28 0 0 0 0 0.2 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+  --tone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0 0.3 0 0 0 0.35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)' opacity='0.5'/%3E%3C/svg%3E");
+}
+
+body.story {
+  background: var(--paper);
+  @apply text-black/70;
+}
+body.story main {
+  padding: 0 0 6rem;
+  position: relative;
+  z-index: 1;
+}
+body.story header {
+  display: none;
+}
+
+.forest {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+  background: var(--paper);
+}
+.forest-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The trees: a little muted and see-through, so they stay in the background. */
+.forest-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+  opacity: 0.78;
+  filter: saturate(0.85);
+}
+.forest-tile {
+  position: relative;
+  aspect-ratio: 1440 / 1200;
+  overflow: hidden;
+}
+.forest .tree {
+  position: absolute;
+  height: auto;
+  overflow: visible;
+  transform-origin: var(--ox) var(--oy);
+  animation: sway var(--d) ease-in-out var(--delay) infinite alternate;
+  will-change: transform;
+}
+@keyframes sway {
+  from { transform: rotate(calc(var(--a) * -1)); }
+  to   { transform: rotate(var(--a)); }
+}
+/* Paper texture laid over the drawing, so ink and paint sit "in" the paper. */
+.forest-paper {
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain), var(--tone);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* Cover: the first screen. */
+.cover {
+  min-height: 100svh;
+  @apply flex flex-col items-center justify-center px-4;
+}
+.cover-box {
+  background: var(--olive);
+  color: var(--cream);
+  border-radius: 6px;
+  box-shadow: 0 30px 80px -20px rgb(30 40 20 / 0.55);
+  @apply w-full max-w-5xl p-8 sm:p-14;
+}
+.cover-author {
+  @apply text-base sm:text-lg mb-16 sm:mb-28;
+}
+.cover-title {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.02;
+  @apply text-5xl sm:text-7xl uppercase;
+  margin: 0 !important;
+}
+.cover-sub {
+  @apply mt-6 text-lg sm:text-2xl leading-snug;
+  color: rgb(244 242 232 / 0.9);
+}
+.scroll-hint {
+  @apply mt-10 flex flex-col items-center gap-1 text-sm font-semibold uppercase tracking-widest;
+  color: var(--olive-dark);
+  background: rgb(244 242 232 / 0.85);
+  border-radius: 999px;
+  padding: 0.5rem 1.1rem 0.4rem;
+}
+.scroll-hint svg {
+  animation: bob 1.8s ease-in-out infinite;
+}
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+
+/* A section: a card floating over the forest. */
+.panel {
+  background: var(--grain), rgb(250 248 241 / 0.96);
+  backdrop-filter: blur(3px);
+  border-radius: 6px;
+  box-shadow: 0 24px 60px -18px rgb(40 50 25 / 0.45);
+  @apply mx-auto w-full max-w-5xl px-6 py-8 sm:px-12 sm:py-12;
+  margin-top: 45vh;
+  transition: opacity 0.9s ease-out, transform 0.9s ease-out;
+}
+.panel.pending {
+  opacity: 0;
+  transform: translateY(40px);
+}
+.panel > :first-child {
+  margin-top: 0 !important;
+}
+.panel h2 {
+  color: var(--olive-dark) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em;
+  @apply text-3xl sm:text-4xl;
+  margin-bottom: 0.8em !important;
+}
+.panel .eyebrow {
+  @apply text-sm font-semibold uppercase tracking-widest mb-2;
+  color: var(--olive);
+}
+
+body.story footer {
+  position: relative;
+  z-index: 1;
+  @apply mx-auto max-w-5xl rounded-md px-6 mb-6;
+  background: rgb(248 246 238 / 0.9);
+  width: calc(100% - 2rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forest .tree, .scroll-hint svg { animation: none; }
+  .panel, .panel.pending { opacity: 1; transform: none; transition: none; }
+}

@@ -1,4 +1,3 @@
-import Container from "@components/Container.astro";
 import PageLayout from "@layouts/PageLayout.astro";
 import SpeciesChart from "@components/SpeciesChart.astro";
 import SviScatter from "@components/SviScatter.astro";
@@ -13,23 +12,49 @@ export const calleryPear = await loadMapConfig("./src/maps/callery-pear.yaml");
 export const svi = await loadMapConfig("./src/maps/svi.yaml");
 export const n = (v) => v.toLocaleString("en-US");
 
-<PageLayout title="Who Gains, Who Loses?" description={SITE.DESCRIPTION}>
-<Container>
-<article>
+{/*
+  The page is a cover screen, then one floating card per section (<article
+  class="panel">), all the same width, over the swaying trees
+  (src/components/TreeBackground.astro).
+*/}
 
-# Who Gains, Who Loses?
+<PageLayout title="Who Gains, Who Loses?" description={SITE.DESCRIPTION} story>
 
-<p class="lead">Street tree change and social vulnerability in New York City, 1995–2015.</p>
+<section class="cover">
+  <div class="cover-box">
+    <div class="cover-author">Jose Luongo</div>
+    <h1 class="cover-title">Who gains,<br />who loses?</h1>
+    <p class="cover-sub">Street tree change and its relationship to social vulnerability in New York City, 1995–2015</p>
+  </div>
+  <a href="#questions" class="scroll-hint" style="text-decoration:none">
+    Scroll
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+  </a>
+</section>
+
+<div class="px-4">
+
+<article class="panel" id="questions">
+
+<p class="eyebrow">Research questions</p>
+
+## How have NYC's street trees changed, and who gained?
 
 New York City has counted every street tree three times: in 1995, 2005 and
 2015. This project compares the three censuses ZIP code by ZIP code to ask
-**how the city's street trees changed, and whether that change relates to
-social vulnerability.**
+**how the city's street tree population changed between 1995 and 2015, and how
+that change relates to social vulnerability.**
 
-1. Where did NYC gain and lose street trees between 1995 and 2015?
+1. Where did NYC gain and lose street trees?
 2. Which species expanded, and which contracted?
 3. What explains the rise or fall of specific species?
 4. Is tree loss concentrated in ZIP codes with higher Social Vulnerability Index (SVI) scores?
+
+</article>
+
+<article class="panel">
+
+<p class="eyebrow">1 · Tree density change</p>
 
 ## Where trees were gained and lost
 
@@ -49,7 +74,13 @@ than 50 trees per km² count as stable. **Click a ZIP code** for its numbers.
 
 <Map config={treeChange} height="70vh" class="map-frame not-prose" />
 
-## What changed: species
+</article>
+
+<article class="panel">
+
+<p class="eyebrow">2 · What changed</p>
+
+## Species that grew and shrank
 
 Behind the steady growth, the mix of species shifted. The Norway maple lost
 far more trees than any other species, while honeylocust, cherry, Callery pear
@@ -63,7 +94,13 @@ all three censuses.
 species appears once. Planting sites, stumps, dead trees and unidentified
 trees are left out.</p>
 
-## How it changed: two species
+</article>
+
+<article class="panel">
+
+<p class="eyebrow">3 · How it changed</p>
+
+## Two species, two stories
 
 **Norway maple** fell from {n(summary.norway_maple["1995"])} trees in 1995 to
 {n(summary.norway_maple["2005"])} in 2005 and {n(summary.norway_maple["2015"])}
@@ -75,18 +112,24 @@ both decades in {summary.nm_trajectory["Declined both periods"]} ZIP codes.
 {n(summary.callery_pear["2015"])} by 2015. In
 {summary.cp_trajectory["Grew, then declined"]} ZIP codes it grew, then declined.
 
-<div class="not-prose grid gap-6 md:grid-cols-2">
+<div class="not-prose grid gap-6 md:grid-cols-2 mt-6">
   <div>
-    <h3 class="font-semibold text-black dark:text-white mb-2">Norway maple</h3>
+    <h3 class="font-semibold text-black mb-2">Norway maple</h3>
     <Map config={norwayMaple} height="460px" class="map-frame my-0" />
   </div>
   <div>
-    <h3 class="font-semibold text-black dark:text-white mb-2">Callery pear</h3>
+    <h3 class="font-semibold text-black mb-2">Callery pear</h3>
     <Map config={calleryPear} height="460px" class="map-frame my-0" />
   </div>
 </div>
 
-## Why it changed
+</article>
+
+<article class="panel">
+
+<p class="eyebrow">4 · Why it changed</p>
+
+## Life spans, nurseries and invasive species
 
 <div class="callout not-prose">
   <div>
@@ -107,7 +150,13 @@ both decades in {summary.nm_trajectory["Declined both periods"]} ZIP codes.
   </div>
 </div>
 
-## What it means: trees and social vulnerability
+</article>
+
+<article class="panel">
+
+<p class="eyebrow">5 · What it means</p>
+
+## Trees and social vulnerability
 
 The CDC's Social Vulnerability Index ranks each ZIP code against others on
 poverty, housing, age, disability, language, race and ethnicity, and
@@ -126,6 +175,12 @@ Two explanations need more research:
 - **The MillionTreesNYC program** may have directed planting to underserved neighborhoods.
 - **Room to grow:** places with fewer trees in 1995 had more open sidewalk to plant.
 
+</article>
+
+<article class="panel">
+
+<p class="eyebrow">Sources</p>
+
 ## Data and methods
 
 - Street trees: NYC Parks [1995](https://data.cityofnewyork.us/Environment/1995-Street-Tree-Census/kyad-zm4j),
@@ -138,5 +193,7 @@ Two explanations need more research:
 - The analysis is in `scripts/build_data.py`.
 
 </article>
-</Container>
+
+</div>
+
 </PageLayout>
